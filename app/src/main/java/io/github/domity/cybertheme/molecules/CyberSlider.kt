@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,6 +29,11 @@ import androidx.compose.ui.unit.dp
 import io.github.domity.cybertheme.foundation.CyberTheme
 import kotlin.math.roundToInt
 
+val ThumbWidth = 12.dp
+val ThumbHeight = 24.dp
+val TrackHeight = 8.dp
+val CutSize = 2.dp
+
 @Composable
 fun CyberSlider(
     value: Float,
@@ -34,6 +42,10 @@ fun CyberSlider(
     range: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0
 ) {
+    val currentValue by rememberUpdatedState(value)
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    val currentRange by rememberUpdatedState(range)
+    val currentSteps by rememberUpdatedState(steps)
     val primaryColor = CyberTheme.colors.primary
     val trackColor = CyberTheme.colors.surface
     val borderColor = CyberTheme.colors.border
@@ -50,70 +62,69 @@ fun CyberSlider(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp)
-            .pointerInput(range, steps) {
-                val widthPx = size.width.toFloat()
-                val thumbWidthPx = 12.dp.toPx()
+            .pointerInput(Unit) {
+                val thumbWidthPx = ThumbWidth.toPx()
 
-                fun update(xPos: Float) {
-                    val draggableWidth = widthPx - thumbWidthPx
-                    val rawFraction = ((xPos - thumbWidthPx / 2) / draggableWidth).coerceIn(0f, 1f)
-                    var newValue = range.start + rawFraction * (range.endInclusive - range.start)
-
-                    if (steps > 0) {
-                        val stepSize = (range.endInclusive - range.start) / (steps + 1)
-                        val stepIndex = ((newValue - range.start) / stepSize).roundToInt()
-                        newValue = range.start + stepIndex * stepSize
+                fun emit(rawFraction: Float) {
+                    val start = currentRange.start
+                    val end = currentRange.endInclusive
+                    var newValue = start + rawFraction * (end - start)
+                    if (currentSteps > 0) {
+                        val stepSize = (end - start) / (currentSteps + 1)
+                        val stepIndex = ((newValue - start) / stepSize).roundToInt()
+                        newValue = start + stepIndex * stepSize
                     }
-                    if (newValue != value) onValueChange(newValue)
+                    if (newValue != currentValue) currentOnChange(newValue)
+                }
+                fun emitAt(xPos: Float) {
+                    val drawableWidth = size.width - thumbWidthPx
+                    if (drawableWidth <= 0f) return
+                    emit(((xPos - thumbWidthPx / 2f) / drawableWidth).coerceIn(0f, 1f))
                 }
 
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    update(down.position.x)
-
+                    emitAt(down.position.x)
                     drag(down.id) { change ->
                         change.consume()
-                        update(change.position.x)
+                        emitAt(change.position.x)
                     }
                 }
             }
             .drawBehind {
                 val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-                val thumbW = 12.dp.toPx()
-                val thumbH = 24.dp.toPx()
-                val trackH = 8.dp.toPx()
+                val thumbW = ThumbWidth.toPx()
+                val thumbH = ThumbHeight.toPx()
+                val trackH = TrackHeight.toPx()
                 val trackTop = center.y - trackH / 2
-                fun buildCutPath(rectSize: Size, offset: Offset, cut: Float, onlyLeft: Boolean = false) {
+
+                fun buildCutPath(rectSize: Size, offset: Offset, cut: Float) {
                     path.rewind()
                     val w = rectSize.width
                     val h = rectSize.height
                     val x = offset.x
                     val y = offset.y
                     path.moveTo(x + cut, y)
-                    if (onlyLeft) {
-                        path.lineTo(x + w, y)
-                        path.lineTo(x + w, y + h)
-                    } else {
-                        path.lineTo(x + w - cut, y)
-                        path.lineTo(x + w, y + cut)
-                        path.lineTo(x + w, y + h - cut)
-                        path.lineTo(x + w - cut, y + h)
-                    }
+                    path.lineTo(x + w - cut, y)
+                    path.lineTo(x + w, y + cut)
+                    path.lineTo(x + w, y + h - cut)
+                    path.lineTo(x + w - cut, y + h)
                     path.lineTo(x + cut, y + h)
                     path.lineTo(x, y + h - cut)
                     path.lineTo(x, y + cut)
                     path.close()
                 }
 
-                // 轨道背景
-                buildCutPath(Size(size.width, trackH), Offset(0f, trackTop), 2.dp.toPx())
+                buildCutPath(Size(size.width, trackH), Offset(0f, trackTop), CutSize.toPx())
                 drawPath(path, trackColor)
                 drawPath(path, borderColor, style = Stroke(1.dp.toPx()))
 
-                // 激活部分
-                val activeWidth = size.width * fraction
-                if (activeWidth > 0) {
-                    buildCutPath(Size(activeWidth, trackH), Offset(0f, trackTop), 2.dp.toPx(), onlyLeft = true)
+                val draggableWidth = size.width - thumbW
+                val thumbX = draggableWidth * fraction
+                val activeWidth = thumbX + thumbW / 2f
+                if (activeWidth > 0f) {
+                    path.rewind()
+                    path.addRect(Rect(0f, trackTop, activeWidth, trackTop + trackH))
                     drawPath(
                         path,
                         brush = Brush.horizontalGradient(
@@ -124,16 +135,9 @@ fun CyberSlider(
                     )
                 }
 
-                // 滑块
-                val draggableWidth = size.width - thumbW
-                val thumbX = draggableWidth * fraction
                 val thumbTop = center.y - thumbH / 2
-                val thumbOffset = Offset(thumbX, thumbTop)
+                buildCutPath(Size(thumbW, thumbH), Offset(thumbX, thumbTop), CutSize.toPx())
 
-                // 滑块路径
-                buildCutPath(Size(thumbW, thumbH), thumbOffset, 2.dp.toPx())
-
-                // 辉光
                 drawIntoCanvas { canvas ->
                     shadowPaint.setShadowLayer(
                         8.dp.toPx(),

@@ -70,8 +70,8 @@ inline void get_scaled_gray_row(const uint8_t* srcPixels, int src_stride, int sr
     int y_weight = (int)((src_yf - src_y) * 256.0f);
     int y0 = src_y;
     int y1 = (src_y + 1 < src_h) ? src_y + 1 : src_y;
-    const uint32_t* row0 = (const uint32_t*)(srcPixels + y0 * src_stride);
-    const uint32_t* row1 = (const uint32_t*)(srcPixels + y1 * src_stride);
+    const auto* row0 = (const uint32_t*)(srcPixels + y0 * src_stride);
+    const auto* row1 = (const uint32_t*)(srcPixels + y1 * src_stride);
 
     for (int x = 0; x < dst_w; ++x) {
         int sx = table.src_x[x];
@@ -99,8 +99,8 @@ inline void get_scaled_color_row(const uint8_t* srcPixels, int src_stride, int s
     int y_weight = (int)((src_yf - src_y) * 256.0f);
     int y0 = src_y;
     int y1 = (src_y + 1 < src_h) ? src_y + 1 : src_y;
-    const uint32_t* row0 = (const uint32_t*)(srcPixels + y0 * src_stride);
-    const uint32_t* row1 = (const uint32_t*)(srcPixels + y1 * src_stride);
+    const auto* row0 = (const uint32_t*)(srcPixels + y0 * src_stride);
+    const auto* row1 = (const uint32_t*)(srcPixels + y1 * src_stride);
 
     for (int x = 0; x < dst_w; ++x) {
         int sx = table.src_x[x];

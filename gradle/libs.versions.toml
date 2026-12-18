@@ -4,10 +4,11 @@ agp = "8.13.0"
 composeBom = "2025.10.01"
 coreKtx = "1.17.0"
 kotlin = "2.2.21"
-kotlinxCoroutinesAndroid = "1.10.2"
-lifecycleRuntimeKtx = "2.9.4"
-navigationCompose = "2.9.5"
-foundation = "1.10.4"
+kotlinxCoroutinesAndroid = "1.11.0"
+lifecycleRuntimeKtx = "2.11.1"
+navigationCompose = "2.10.2"
+foundation = "1.13.1"
+exifinterface = "1.4.2"
 
 
 [libraries]
@@ -19,6 +20,7 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 androidx-ui = { module = "androidx.compose.ui:ui" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import androidx.core.graphics.scale
+import kotlin.time.Duration.Companion.milliseconds
 
 class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(application) {
 

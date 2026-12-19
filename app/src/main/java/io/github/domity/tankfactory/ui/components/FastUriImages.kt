@@ -40,7 +40,7 @@ fun FastUriImage(
     if (imageBitmap != null) {
         Image(
             bitmap = imageBitmap!!,
-            contentDescription = contentDescription,
+            contentDescription = null,
             contentScale = contentScale,
             modifier = modifier
         )

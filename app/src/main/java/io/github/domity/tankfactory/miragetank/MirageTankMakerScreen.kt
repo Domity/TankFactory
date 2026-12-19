@@ -81,11 +81,11 @@ fun MirageTankMakerScreen(
 
     val imagePickerLauncher1 = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> if (uri != null) viewModel.setImage1Uri(uri) }
+        onResult = { uri -> viewModel.setImage1Uri(uri) }
     )
     val imagePickerLauncher2 = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> if (uri != null) viewModel.setImage2Uri(uri) }
+        onResult = { uri -> viewModel.setImage2Uri(uri) }
     )
 
     val updatePreview = {

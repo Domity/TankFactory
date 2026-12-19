@@ -13,8 +13,8 @@ import android.os.PersistableBundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.widget.Toast
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Arrays
 
-class EncryptMakerViewModel(application: Application) : AndroidViewModel(application) {
+class EncryptMakerViewModel(application: Application) : BaseUriViewModel(application) {
     private val _selectedFileName = MutableStateFlow<String?>(null)
     val selectedFileName: StateFlow<String?> = _selectedFileName.asStateFlow()
 
@@ -68,22 +68,20 @@ class EncryptMakerViewModel(application: Application) : AndroidViewModel(applica
         originalData = originalData.secureClear()
     }
 
-    fun setFileUri(uri: Uri) {
-        _isDone.value = false
-        _errorMessage.value = null
-        generatedPassword = generatedPassword.secureClear()
-        _isPasswordAvailable.value = false
-        encryptedData = encryptedData.secureClear()
-        originalData = originalData.secureClear()
+    fun setFileUri(uri: Uri?) {
+        withValidUri(uri) { valid ->
+            _isDone.value = false
+            _errorMessage.value = null
+            generatedPassword = generatedPassword.secureClear()
+            _isPasswordAvailable.value = false
+            encryptedData = encryptedData.secureClear()
+            originalData = originalData.secureClear()
 
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            viewModelScope.launch(Dispatchers.IO) {
+                context.contentResolver.query(valid, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) { _selectedFileName.value = cursor.getString(0) }
                 }
-                originalData = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            } catch (_: Exception) {
-                _errorMessage.value = context.getString(R.string.save_failed)
+                originalData = context.contentResolver.openInputStream(valid)!!.use { it.readBytes() }
             }
         }
     }

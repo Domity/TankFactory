@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
 import io.github.domity.tankfactory.ui.components.saveImageToDownload
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import androidx.core.graphics.scale
 
-class MirageTankMakerViewModel(application: Application) : AndroidViewModel(application) {
+class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(application) {
 
     private val _selectedImage1Uri = MutableStateFlow<Uri?>(null)
     val selectedImage1Uri: StateFlow<Uri?> = _selectedImage1Uri
@@ -70,14 +71,21 @@ class MirageTankMakerViewModel(application: Application) : AndroidViewModel(appl
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving
 
-    fun setImage1Uri(uri: Uri) {
-        _selectedImage1Uri.value = uri
-        preparePreviewEnvironment()
+    fun setImage1Uri(uri: Uri?) {
+        withValidUri(uri) { valid ->
+            _selectedImage1Uri.value = valid
+            preparePreviewEnvironment()
+        }
     }
 
     fun setImage2Uri(uri: Uri) {
         _selectedImage2Uri.value = uri
         preparePreviewEnvironment()
+    fun setImage2Uri(uri: Uri?) {
+        withValidUri(uri) { valid ->
+            _selectedImage2Uri.value = valid
+            preparePreviewEnvironment()
+        }
     }
 
     fun onMakerScreenEntered() {

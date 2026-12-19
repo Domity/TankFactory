@@ -57,11 +57,7 @@ fun LSBTankViewerScreen(
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
-        onResult = { uri ->
-            if (uri != null) {
-                viewModel.setImageUri(uri)
-            }
-        }
+        onResult = { uri -> viewModel.setImageUri(uri) }
     )
 
     CyberScaffold(useSafeArea = true) {

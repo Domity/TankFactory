@@ -8,8 +8,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.widget.Toast
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Arrays
 
-class EncryptViewerViewModel(application: Application) : AndroidViewModel(application) {
+class EncryptViewerViewModel(application: Application) : BaseUriViewModel(application) {
 
     private val _selectedFileName = MutableStateFlow<String?>(null)
     val selectedFileName: StateFlow<String?> = _selectedFileName.asStateFlow()
@@ -63,16 +63,16 @@ class EncryptViewerViewModel(application: Application) : AndroidViewModel(applic
         decryptedData = decryptedData.secureClear()
     }
 
-    fun setFileUri(uri: Uri) {
-        _isDone.value = false
-        _decryptedFileName.value = null
-        _errorMessage.value = null
-        encryptedData = encryptedData.secureClear()
-        decryptedData = decryptedData.secureClear()
+    fun setFileUri(uri: Uri?) {
+        withValidUri(uri) { valid ->
+            _isDone.value = false
+            _decryptedFileName.value = null
+            _errorMessage.value = null
+            encryptedData = encryptedData.secureClear()
+            decryptedData = decryptedData.secureClear()
 
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            viewModelScope.launch(Dispatchers.IO) {
+                context.contentResolver.query(valid, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) {
                         val name = cursor.getString(0)
                         _selectedFileName.value = name
@@ -81,8 +81,8 @@ class EncryptViewerViewModel(application: Application) : AndroidViewModel(applic
                         } else { "decrypted_$name" }
                     }
                 }
-                encryptedData = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            } catch (_: Exception) {}
+                encryptedData = context.contentResolver.openInputStream(valid)!!.use { it.readBytes() }
+            }
         }
     }
 

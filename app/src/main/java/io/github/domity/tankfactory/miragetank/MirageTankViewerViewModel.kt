@@ -17,22 +17,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MirageTankViewerViewModel(application: Application) : AndroidViewModel(application) {
+class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(application) {
 
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving
 
+    private val _selectedImageUri = MutableStateFlow<Uri?>(null)
+    val selectedImageUri: StateFlow<Uri?> = _selectedImageUri
+
     private var currentImageUri: Uri? = null
     private var cachedBitmap: Bitmap? = null
 
-    fun setImageUri(uri: Uri) {
-        currentImageUri = uri
-        cachedBitmap?.recycle()
-        cachedBitmap = null
+    fun setImageUri(uri: Uri?) {
+        withValidUri(uri) { valid ->
+            currentImageUri = valid
+            _selectedImageUri.value = valid
+        }
     }
 
     fun saveImage(isDarkMode: Boolean, format: ImageFormat) {
-        val uri = currentImageUri ?: return
+        val uri = currentImageUri!!
         _isSaving.value = true
 
         viewModelScope.launch {

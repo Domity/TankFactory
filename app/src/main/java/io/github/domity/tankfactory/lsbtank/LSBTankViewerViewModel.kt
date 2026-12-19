@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.core.graphics.scale
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
 import io.github.domity.tankfactory.ui.components.saveImageToDownload
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-class LSBTankViewerViewModel(application: Application) : AndroidViewModel(application) {
+class LSBTankViewerViewModel(application: Application) : BaseUriViewModel(application) {
     private val _selectedImageUri = MutableStateFlow<Uri?>(null)
     val selectedImageUri: StateFlow<Uri?> = _selectedImageUri
 
@@ -38,13 +39,14 @@ class LSBTankViewerViewModel(application: Application) : AndroidViewModel(applic
     private val maxSafePixels = 16_000_000
     private val maxDisplayDimension = 1080
 
-    fun setImageUri(uri: Uri) {
-        _selectedImageUri.value = uri
-        clearBitmaps()
-    }
 
     fun onPressDecoderButton(){
         clearBitmaps()
+    fun setImageUri(uri: Uri?) {
+        withValidUri(uri) {
+            _selectedImageUri.value = it
+            clearBitmaps()
+        }
     }
 
     private fun clearBitmaps() {

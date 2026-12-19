@@ -46,7 +46,7 @@ fun EncryptMakerScreen(
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> if (uri != null) viewModel.setFileUri(uri) }
+        onResult = { uri -> viewModel.setFileUri(uri) }
     )
     val onSelectFileClick = remember { { filePickerLauncher.launch("image/*") } }
 

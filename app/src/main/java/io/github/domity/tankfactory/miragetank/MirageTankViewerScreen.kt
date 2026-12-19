@@ -1,6 +1,5 @@
 package io.github.domity.tankfactory.miragetank
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -23,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,17 +41,14 @@ fun MirageTankViewerScreen(
     viewModel: MirageTankViewerViewModel = viewModel()
 ) {
     var isDarkMode by remember { mutableStateOf(false) }
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var saveFormat by remember { mutableStateOf(ImageFormat.WEBP) }
 
     val isSaving by viewModel.isSaving.collectAsState()
+    val selectedImageUri by viewModel.selectedImageUri.collectAsState()
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
-        onResult = { uri ->
-            selectedImageUri = uri
-            if (uri != null) viewModel.setImageUri(uri)
-        }
+        onResult = { uri -> viewModel.setImageUri(uri) }
     )
 
     CyberScaffold(useSafeArea = true) {
@@ -78,7 +73,8 @@ fun MirageTankViewerScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (selectedImageUri == null) {
+                        val uri = selectedImageUri
+                        if (uri == null) {
                             CyberText(
                                 text = stringResource(id = R.string.select_image).uppercase(),
                                 color = CyberTheme.colors.text,

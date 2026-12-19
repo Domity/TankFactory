@@ -7,6 +7,9 @@ add_library(
         mirage_tank_encoder.cpp
         lsb_tank_encoder.cpp
         lsb_tank_decoder.cpp
+        prism_tank_encoder.cpp
+        prism_tank_decoder.cpp
+        prism_tank_renderer.cpp
         encrypt.cpp
 )
 

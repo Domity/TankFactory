@@ -38,6 +38,8 @@ import io.github.domity.tankfactory.lsbtank.LSBTankMakerScreen
 import io.github.domity.tankfactory.lsbtank.LSBTankViewerScreen
 import io.github.domity.tankfactory.miragetank.MirageTankMakerScreen
 import io.github.domity.tankfactory.miragetank.MirageTankViewerScreen
+import io.github.domity.tankfactory.prismtank.PrismTankMakerScreen
+import io.github.domity.tankfactory.prismtank.PrismTankViewerScreen
 import io.github.domity.tankfactory.ui.about.AboutDialog
 import io.github.domity.tankfactory.ui.theme.TankFactoryTheme
 
@@ -47,6 +49,8 @@ object ScreenRoutes {
     const val MAKE_MIRAGE = "make_Mtank"
     const val VIEW_LSB = "view_LSBTank"
     const val MAKE_LSB = "make_LSBtank"
+    const val VIEW_PRISM = "view_prismtank"
+    const val MAKE_PRISM = "make_prismtank"
     const val VIEW_ENCRYPT = "view_encrypt"
     const val MAKE_ENCRYPT = "make_encrypt"
 }
@@ -162,7 +166,7 @@ fun MainMenuScreen(
                 ) {
                     CyberButton(
                         text = stringResource(id = R.string.view_prism_tank),
-                        onClick = { onNavigate(ScreenRoutes.VIEW_PRISM },
+                        onClick = { onNavigate(ScreenRoutes.VIEW_PRISM) },
                         modifier = Modifier.weight(1f),
                         cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
                     )

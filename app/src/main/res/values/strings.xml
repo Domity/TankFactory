@@ -68,4 +68,18 @@
     <string name="about_dialog_confirm">确定</string>
     <string name="about_dialog_project_home">项目主页</string>
 
+    <string name="prism_tank_level_range">色阶端点: %d ~ %d</string>
+    <string name="prism_tank_reverse">反向模式</string>
+    <string name="prism_tank_contrast">对比度: %d</string>
+    <string name="prism_tank_write_preset">记录参数</string>
+    <string name="prism_tank_threshold">阈值: %d ~ %d</string>
+    <string name="prism_tank_fill_mode">填充方式: %s</string>
+    <string name="prism_tank_fill_neighbor">临近平均</string>
+    <string name="prism_tank_fill_black">置黑</string>
+    <string name="prism_tank_fill_white">置白</string>
+    <string name="prism_tank_fill_transparent">置透明</string>
+    <string name="prism_tank_iterations">扩散迭代次数: %d</string>
+    <string name="prism_tank_no_preset">图片中没有记录参数，请手动调整</string>
+    <string name="prism_tank_maker_tips">提示\n1.左端点是里图最亮色阶，右端点是表图最暗色阶，反向模式下明暗对调\n2.左端点越小里图越隐蔽但细节越少，间距越大越不容易互相干扰\n3."记录参数"会把当前设置写入图片EXIF，显形时会自动读取</string>
+    <string name="prism_tank_viewer_tips">提示\n1.优先使用图片内记录的参数\n2.阈值区间应对准制作时里图所在的色阶带\n3.填充方式只影响落在阈值区间外的像素</string>
 </resources>

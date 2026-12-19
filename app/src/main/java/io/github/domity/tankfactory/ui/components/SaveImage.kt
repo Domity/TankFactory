@@ -7,6 +7,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
 import io.github.domity.tankfactory.R
+import io.github.domity.tankfactory.prismtank.PrismMetadata
+import io.github.domity.tankfactory.prismtank.PrismPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
@@ -15,47 +17,53 @@ enum class ImageFormat {
     PNG, WEBP
 }
 
-private data class Quadruple<out A, out B, out C, out D>(
-    val first: A,
-    val second: B,
-    val third: C,
-    val fourth: D
+private data class ImageEncoding(
+    val mimeType: String,
+    val compressFormat: Bitmap.CompressFormat,
+    val extension: String,
+    val quality: Int,
+    val metadataKey: String,
 )
 
 suspend fun saveImageToDownload(
     context: Context,
     bitmap: Bitmap,
     filename: String,
-    format: ImageFormat = ImageFormat.WEBP
+    format: ImageFormat = ImageFormat.WEBP,
+    preset: PrismPreset? = null,
 ) {
     var success = false
-    val (mimeType, compressFormat, extension, quality) = when (format) {
-        ImageFormat.PNG -> Quadruple("image/png", Bitmap.CompressFormat.PNG, ".png", 0)
-        ImageFormat.WEBP -> Quadruple("image/webp", Bitmap.CompressFormat.WEBP_LOSSLESS, ".webp", 0)
-    }
+    val encoding = encodingOf(format)
     val finalFilename = if (filename.endsWith(".png") || filename.endsWith(".webp")) {
-        filename.substringBeforeLast('.') + extension
+        filename.substringBeforeLast('.') + encoding.extension
     } else {
-        filename + extension
+        filename + encoding.extension
     }
 
     try {
         withContext(Dispatchers.IO) {
+            val source = if (preset != null) {
+                PrismMetadata.attach(bitmap, encoding.metadataKey, preset, context.cacheDir)
+            } else null
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, finalFilename)
-                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.MIME_TYPE, encoding.mimeType)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             }
-            val bufferSize = 65536
             context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)?.let { uri ->
-                context.contentResolver.openOutputStream(uri)?.use { os ->
-                    BufferedOutputStream(os, bufferSize).use { bufferedStream ->
-                        bitmap.compress(compressFormat, quality, bufferedStream)
-                        bufferedStream.flush()
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    BufferedOutputStream(stream, 65536).use { output ->
+                        if (source != null) {
+                            source.inputStream().use { it.copyTo(output) }
+                        } else {
+                            bitmap.compress(encoding.compressFormat, encoding.quality, output)
+                        }
+                        output.flush()
                         success = true
                     }
                 }
             }
+            source?.delete()
         }
 
         withContext(Dispatchers.Main) {

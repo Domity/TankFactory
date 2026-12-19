@@ -1,5 +1,6 @@
 package io.github.domity.tankfactory.ui.components
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -30,25 +31,11 @@ fun FastUriImage(
 
     LaunchedEffect(uri) {
         withContext(Dispatchers.IO) {
-            try {
-                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, options)
-                }
-                options.inSampleSize = calculateInSampleSize(options, 500, 500)
-                options.inJustDecodeBounds = false
-                options.inPreferredConfig = Bitmap.Config.ARGB_8888
-                context.contentResolver.openInputStream(uri)?.use {
-                    val decoded = BitmapFactory.decodeStream(it, null, options)
-                    if (decoded != null) {
-                        val bmp = decoded.asImageBitmap()
-                        withContext(Dispatchers.Main) {
-                            imageBitmap = bmp
-                        }
-                    }
-                }
             } catch (e: Exception) {
                 e.printStackTrace()
+            val bmp = loadSampledBitmap(context, uri, 500, 500).asImageBitmap()
+            withContext(Dispatchers.Main) {
+                imageBitmap = bmp
             }
         }
     }
@@ -63,8 +50,52 @@ fun FastUriImage(
     }
 }
 
+@Composable
+fun FastUriZoomableImage(
+    uri: Uri,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var imageBitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(uri) {
+        withContext(Dispatchers.IO) {
+            val bmp = loadSampledBitmap(context, uri, 500, 500).asImageBitmap()
+            withContext(Dispatchers.Main) {
+                imageBitmap = bmp
+            }
+        }
+    }
+
+    imageBitmap?.let {
+        ZoomableBitmap(
+            bitmap = it,
+            modifier = modifier,
+            resetKey = uri,
+        )
+    }
+}
+
+private fun loadSampledBitmap(
+    context: Context,
+    uri: Uri,
+    reqWidth: Int,
+    reqHeight: Int,
+): Bitmap {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)!!.use {
+        BitmapFactory.decodeStream(it, null, options)
+    }
+    options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
+    options.inJustDecodeBounds = false
+    options.inPreferredConfig = Bitmap.Config.ARGB_8888
+    return context.contentResolver.openInputStream(uri)!!.use {
+        BitmapFactory.decodeStream(it, null, options)!!
+    }
+}
+
 private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-    val (height: Int, width: Int) = options.outHeight to options.outWidth
+    val (height, width) = options.outHeight to options.outWidth
     var inSampleSize = 1
     if (height > reqHeight || width > reqWidth) {
         val halfHeight: Int = height / 2

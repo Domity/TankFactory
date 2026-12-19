@@ -3,7 +3,6 @@ package io.github.domity.tankfactory.lsbtank
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +44,7 @@ import io.github.domity.cybertheme.templates.CyberScaffold
 import io.github.domity.tankfactory.R
 import io.github.domity.tankfactory.ui.components.FastUriImage
 import io.github.domity.tankfactory.ui.components.ImageFormat
+import io.github.domity.tankfactory.ui.components.ZoomableBitmap
 import kotlin.math.roundToInt
 
 @Composable
@@ -157,11 +157,12 @@ fun LSBTankMakerScreen(
                                 )
                             }
                             cachedDisplayBitmap != null -> {
-                                Image(
+                                ZoomableBitmap(
                                     bitmap = cachedDisplayBitmap,
-                                    contentDescription = "Result",
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.fillMaxSize(),
+                                    resetKey = displayBitmap,
+                                    capFitAtOne = false,
+                                    pixelated = false,
                                 )
                             }
                             else -> {

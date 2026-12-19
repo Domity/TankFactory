@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.domity.tankfactory.R
-import io.github.domity.tankfactory.ui.components.FastUriImage
+import io.github.domity.tankfactory.ui.components.FastUriZoomableImage
 import io.github.domity.tankfactory.ui.components.ImageFormat
 import io.github.domity.tankfactory.ui.theme.MirageTankImageTheme
 import io.github.domity.cybertheme.atoms.CyberSurface
@@ -86,6 +86,9 @@ fun MirageTankViewerScreen(
                                 contentDescription = "Selected Image",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize()
+                            FastUriZoomableImage(
+                                uri = uri,
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
                     }

@@ -24,7 +24,6 @@ fun FastUriImage(
     uri: Uri,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
-    contentDescription: String? = null
 ) {
     val context = LocalContext.current
     var imageBitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }

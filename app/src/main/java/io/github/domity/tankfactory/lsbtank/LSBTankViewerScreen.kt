@@ -92,7 +92,6 @@ fun LSBTankViewerScreen(
                     CyberButton(
                         text = if (isDecoding) stringResource(id = R.string.decoding) else stringResource(id = R.string.decode),
                         onClick = {
-                            viewModel.onPressDecoderButton()
                             viewModel.decodeLSBTank()
                         },
                         enabled = selectedImageUri != null && !isDecoding,

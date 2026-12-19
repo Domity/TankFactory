@@ -86,3 +86,10 @@ suspend fun saveImageToDownload(
         }
     }
 }
+
+private fun encodingOf(format: ImageFormat): ImageEncoding = when (format) {
+    ImageFormat.PNG -> ImageEncoding("image/png", Bitmap.CompressFormat.PNG, ".png", 0, "png")
+    ImageFormat.WEBP -> ImageEncoding(
+        "image/webp", Bitmap.CompressFormat.WEBP_LOSSLESS, ".webp", 0, "webp"
+    )
+}

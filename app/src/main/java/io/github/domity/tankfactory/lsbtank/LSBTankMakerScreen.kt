@@ -228,7 +228,6 @@ fun LSBTankMakerScreen(
             CyberButton(
                 text = if (isGenerating) stringResource(id = R.string.making) else stringResource(id = R.string.make),
                 onClick = {
-                    viewModel.onPressMakerButton()
                     viewModel.generateLSBTank(compress)
                 },
                 enabled = selectedImage1Uri != null && selectedImage2Uri != null && !isGenerating,

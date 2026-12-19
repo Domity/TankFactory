@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.graphics.scale
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
@@ -56,10 +55,6 @@ class LSBTankMakerViewModel(application: Application) : BaseUriViewModel(applica
         clearBitmaps()
     }
 
-    fun onPressMakerButton() {
-        clearBitmaps()
-    }
-
     private fun clearBitmaps() {
         _displayBitmap.value = null
         originalResultBitmap?.recycle()
@@ -68,7 +63,7 @@ class LSBTankMakerViewModel(application: Application) : BaseUriViewModel(applica
     }
 
     fun saveImageToDownload(format: io.github.domity.tankfactory.ui.components.ImageFormat) {
-        val bitmapToSave = originalResultBitmap ?: return
+        val bitmapToSave = originalResultBitmap!!
         _isSaving.value = true
         viewModelScope.launch {
             saveImageToDownload(
@@ -82,8 +77,8 @@ class LSBTankMakerViewModel(application: Application) : BaseUriViewModel(applica
     }
 
     fun generateLSBTank(compress: Int) {
-        val uri1 = _selectedImage1Uri.value ?: return
-        val uri2 = _selectedImage2Uri.value ?: return
+        val uri1 = _selectedImage1Uri.value!!
+        val uri2 = _selectedImage2Uri.value!!
 
         clearBitmaps()
         _isGenerating.value = true
@@ -98,15 +93,15 @@ class LSBTankMakerViewModel(application: Application) : BaseUriViewModel(applica
                         inScaled = false
                     }
 
-                    val photo1 = app.contentResolver.openInputStream(uri1)?.use {
-                        BitmapFactory.decodeStream(it, null, options)
-                    } ?: return@withContext null
+                    val photo1 = app.contentResolver.openInputStream(uri1)!!.use {
+                        BitmapFactory.decodeStream(it, null, options)!!
+                    }
 
-                    val photo2 = app.contentResolver.openInputStream(uri2)?.use {
-                        BitmapFactory.decodeStream(it, null, options)
-                    } ?: return@withContext null
+                    val photo2 = app.contentResolver.openInputStream(uri2)!!.use {
+                        BitmapFactory.decodeStream(it, null, options)!!
+                    }
 
-                    val lsbTank = LsbTankCoder.encode(photo1, photo2, compress)
+                    val lsbTank = LsbTankCoder.encode(photo1, photo2, compress)!!
                     if (lsbTank !== photo1) {
                         photo1.recycle()
                     }
@@ -115,18 +110,16 @@ class LSBTankMakerViewModel(application: Application) : BaseUriViewModel(applica
                     lsbTank
                 }
 
-                if (largeBitmap != null) {
-                    originalResultBitmap = largeBitmap
-                    val pixelCount = largeBitmap.width * largeBitmap.height
+                originalResultBitmap = largeBitmap
+                val pixelCount = largeBitmap.width * largeBitmap.height
 
-                    if (pixelCount > maxSafePixels) {
-                        _isResultTooLarge.value = true
-                    } else {
-                        val scaledBitmap = withContext(Dispatchers.Default) {
-                            scaleForDisplay(largeBitmap)
-                        }
-                        _displayBitmap.value = scaledBitmap
+                if (pixelCount > maxSafePixels) {
+                    _isResultTooLarge.value = true
+                } else {
+                    val scaledBitmap = withContext(Dispatchers.Default) {
+                        scaleForDisplay(largeBitmap)
                     }
+                    _displayBitmap.value = scaledBitmap
                 }
             } catch (_: OutOfMemoryError) {
                 withContext(Dispatchers.Main) {

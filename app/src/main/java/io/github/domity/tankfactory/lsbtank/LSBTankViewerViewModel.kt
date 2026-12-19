@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.graphics.scale
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
@@ -39,9 +38,6 @@ class LSBTankViewerViewModel(application: Application) : BaseUriViewModel(applic
     private val maxSafePixels = 16_000_000
     private val maxDisplayDimension = 1080
 
-
-    fun onPressDecoderButton(){
-        clearBitmaps()
     fun setImageUri(uri: Uri?) {
         withValidUri(uri) {
             _selectedImageUri.value = it
@@ -57,41 +53,36 @@ class LSBTankViewerViewModel(application: Application) : BaseUriViewModel(applic
     }
 
     fun decodeLSBTank() {
-        val uri = _selectedImageUri.value ?: return
+        val uri = _selectedImageUri.value!!
         clearBitmaps()
         _isDecoding.value = true
 
         viewModelScope.launch {
             val app = getApplication<Application>()
             try {
-                val largeBitmap: Bitmap? = withContext(Dispatchers.Default) {
+                val largeBitmap = withContext(Dispatchers.Default) {
                     val options = BitmapFactory.Options().apply {
                         inPreferredConfig = Bitmap.Config.ARGB_8888
                         inMutable = true
                         inScaled = false
                     }
-                    val tankBitmap = app.contentResolver.openInputStream(uri)?.use { inputStream ->
-                        BitmapFactory.decodeStream(inputStream,null,options)
+                    val tankBitmap = app.contentResolver.openInputStream(uri)!!.use { inputStream ->
+                        BitmapFactory.decodeStream(inputStream, null, options)!!
                     }
-                    if (tankBitmap != null) {
-                        val decoded = LsbTankCoder.decode(tankBitmap)
-                        tankBitmap.recycle()
-                        decoded
-                    } else null
+                    val decoded = LsbTankCoder.decode(tankBitmap)!!
+                    tankBitmap.recycle()
+                    decoded
                 }
+                originalResultBitmap = largeBitmap
+                val pixelCount = largeBitmap.width * largeBitmap.height
 
-                if (largeBitmap != null) {
-                    originalResultBitmap = largeBitmap
-                    val pixelCount = largeBitmap.width * largeBitmap.height
-
-                    if (pixelCount > maxSafePixels) {
-                        _isResultTooLarge.value = true
-                    } else {
-                        val scaledBitmap = withContext(Dispatchers.Default) {
-                            scaleForDisplay(largeBitmap)
-                        }
-                        _displayBitmap.value = scaledBitmap
+                if (pixelCount > maxSafePixels) {
+                    _isResultTooLarge.value = true
+                } else {
+                    val scaledBitmap = withContext(Dispatchers.Default) {
+                        scaleForDisplay(largeBitmap)
                     }
+                    _displayBitmap.value = scaledBitmap
                 }
             } catch (_: OutOfMemoryError) {
                 withContext(Dispatchers.Main) {
@@ -118,7 +109,7 @@ class LSBTankViewerViewModel(application: Application) : BaseUriViewModel(applic
     }
 
     fun saveImageToDownload(format: io.github.domity.tankfactory.ui.components.ImageFormat) {
-        val bitmapToSave = originalResultBitmap ?: return
+        val bitmapToSave = originalResultBitmap!!
         _isSaving.value = true
         viewModelScope.launch {
             saveImageToDownload(

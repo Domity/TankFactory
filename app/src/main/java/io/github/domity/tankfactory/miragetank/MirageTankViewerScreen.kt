@@ -81,11 +81,6 @@ fun MirageTankViewerScreen(
                                 style = CyberTheme.typography.body
                             )
                         } else {
-                            FastUriImage(
-                                uri = selectedImageUri!!,
-                                contentDescription = "Selected Image",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
                             FastUriZoomableImage(
                                 uri = uri,
                                 modifier = Modifier.fillMaxSize(),

@@ -17,12 +17,9 @@
     <string name="mirage_tank_maker_cover_image_brightness">表图亮度: %.2f</string>
     <string name="mirage_tank_maker_hidden_image_brightness">里图亮度: %.2f</string>
     <string name="mirage_tank_maker_threshold">阈值: %d</string>
-    <string name="mirage_tank_maker_tips">提示\n1.亮度系数用于调整灰度图片的亮度，尽量保证表图比里图亮\n2.阈值用于设置表图最暗的程度及里图最亮的程度\n3.图片默认保存到Download目录\n4.彩色模式在输入差分图时效果更好</string>
+    <string name="mirage_tank_maker_tips">提示\n1.亮度系数用于调整灰度图片的亮度，尽量保证表图比里图亮\n2.阈值用于设置表图最暗的程度及里图最亮的程度\n3.彩色模式在输入差分图时效果更好</string>
     <string name="mirage_tank_viewer_tips">提示\n没有效果？图片可能已被损坏，或不是幻影坦克</string>
     <string name="color_mode">彩色模式</string>
-<!--    <string name="gray_weight_r">灰度R: %.2f</string>-->
-<!--    <string name="gray_weight_g">灰度G: %.2f</string>-->
-<!--    <string name="gray_weight_b">灰度B: %.2f</string>-->
     <string name="scale_inner">里图色阶: %.2f</string>
     <string name="scale_cover">表图色阶: %.2f</string>
     <string name="desat_inner">里图去饱和: %.2f</string>
@@ -34,7 +31,7 @@
 
     <string name="lsb_tank_maker_compress_level">压缩度: %d</string>
     <string name="lsb_tank_viewer_decoded_result">解码结果</string>
-    <string name="lsb_tank_maker_tips">提示\n1.更低的压缩度意味着更好的表图质量和更长的制作时间\n2.图片过大时制作和保存速度会变慢，请耐心等待\n3.图片默认保存到Download目录</string>
+    <string name="lsb_tank_maker_tips">提示\n1.更低的压缩度意味着更好的表图质量和更长的制作时间\n2.图片过大时制作和保存速度会变慢，请耐心等待</string>
     <string name="lsb_tank_viewer_tips">提示\n1.如果无法显示解码后的图片，那么它很有可能已经损坏，或不是无影坦克\n2.如果确定图片没有问题，请更换解码软件</string>
 
     <string name="encrypt_maker_password">密码: %s</string>
@@ -43,14 +40,14 @@
     <string name="encrypt_maker_encrypting">加密中</string>
     <string name="encrypt_maker_encrypt">加密</string>
     <string name="encrypt_maker_encrypt_done">加密完成</string>
-    <string name="encrypt_maker_tips">提示\n1. 密码是解密文件的唯一凭证，请务必妥善保存\n2. 加密后的文件扩展名为 .tankfactory\n3. 文件默认保存到Download目录</string>
+    <string name="encrypt_maker_tips">提示\n1. 密码是解密文件的唯一凭证，请务必妥善保存\n2. 加密后的文件扩展名为 .tankfactory</string>
     <string name="encrypt_viewer_select_file">选择要解密的文件</string>
     <string name="encrypt_viewer_enter_password">输入密码</string>
     <string name="encrypt_viewer_decrypting">解密中</string>
     <string name="encrypt_viewer_decrypt">解密</string>
     <string name="encrypt_viewer_decrypt_done">解密完成: %s</string>
     <string name="encrypt_viewer_decrypt_failed">解密失败，密码可能不正确</string>
-    <string name="encrypt_viewer_tips">提示\n1. 请输入加密时生成的密码\n2. 如果密码不正确，解密会失败\n3. 图片默认保存到Download目录</string>
+    <string name="encrypt_viewer_tips">提示\n1. 请输入加密时生成的密码\n2. 如果密码不正确，解密会失败</string>
 
     <string name="view_mirage_tank">查看幻影坦克</string>
     <string name="make_mirage_tank">制作幻影坦克</string>

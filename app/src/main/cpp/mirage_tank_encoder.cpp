@@ -60,7 +60,7 @@ ScaleXTable precompute_x_table(int src_w, int dst_w) {
 }
 
 __attribute__((always_inline))
-inline void get_scaled_gray_row(const uint8_t* srcPixels, int src_stride, int src_w, int src_h,
+inline void get_scaled_gray_row(const uint8_t* srcPixels, int src_stride, int src_h,
                                 int dst_y, int dst_w, float y_ratio,
                                 const ScaleXTable& table, uint8_t* out_row_buffer, int32_t wr, int32_t wg, int32_t wb) {
     float src_yf = (dst_y + 0.5f) * y_ratio - 0.5f;
@@ -89,7 +89,7 @@ inline void get_scaled_gray_row(const uint8_t* srcPixels, int src_stride, int sr
 }
 
 __attribute__((always_inline))
-inline void get_scaled_color_row(const uint8_t* srcPixels, int src_stride, int src_w, int src_h,
+inline void get_scaled_color_row(const uint8_t* srcPixels, int src_stride, int src_h,
                                  int dst_y, int dst_w, float y_ratio, const ScaleXTable& table,
                                  uint8_t* out_row_r, uint8_t* out_row_g, uint8_t* out_row_b) {
     float src_yf = (dst_y + 0.5f) * y_ratio - 0.5f;
@@ -135,8 +135,8 @@ struct GrayEncodeTaskContext {
     uint32_t start_y, end_y;
     const uint8_t *pixels1, *pixels2;
     uint8_t* outputPixels;
-    int info1_stride, info1_w, info1_h;
-    int info2_stride, info2_w, info2_h;
+    int info1_stride, info1_h;
+    int info2_stride, info2_h;
     [[maybe_unused]] int out_stride, out_w, out_h;
     float y_ratio1, y_ratio2;
     ScaleXTable table1, table2;
@@ -157,9 +157,9 @@ void* gray_encode_worker_thread(void* arg) {
     uint8_t* row2_gray = ctx->thread_buffer + ctx->row_size;
 
     for (uint32_t y = ctx->start_y; y < ctx->end_y; ++y) {
-        get_scaled_gray_row(ctx->pixels1, ctx->info1_stride, ctx->info1_w, ctx->info1_h,
+        get_scaled_gray_row(ctx->pixels1, ctx->info1_stride, ctx->info1_h,
                             y, ctx->out_w, ctx->y_ratio1, ctx->table1, row1_gray, ctx->gray_wr, ctx->gray_wg, ctx->gray_wb);
-        get_scaled_gray_row(ctx->pixels2, ctx->info2_stride, ctx->info2_w, ctx->info2_h,
+        get_scaled_gray_row(ctx->pixels2, ctx->info2_stride, ctx->info2_h,
                             y, ctx->out_w, ctx->y_ratio2, ctx->table2, row2_gray, ctx->gray_wr, ctx->gray_wg, ctx->gray_wb);
 
         auto* outRow = (uint32_t*)(ctx->outputPixels + y * ctx->out_stride);
@@ -253,8 +253,8 @@ struct ColorEncodeTaskContext {
     uint32_t start_y, end_y;
     const uint8_t *innerPixels, *coverPixels;
     uint8_t* outputPixels;
-    int inner_stride, inner_w, inner_h;
-    int cover_stride, cover_w, cover_h;
+    int inner_stride, inner_h;
+    int cover_stride, cover_h;
     [[maybe_unused]] int out_stride, out_w, out_h;
     float y_ratio_inner, y_ratio_cover;
     ScaleXTable table_inner, table_cover;
@@ -282,9 +282,9 @@ void* color_encode_worker_thread(void* arg) {
     };
 
     for (uint32_t y = ctx->start_y; y < ctx->end_y; ++y) {
-        get_scaled_color_row(ctx->innerPixels, ctx->inner_stride, ctx->inner_w, ctx->inner_h,
+        get_scaled_color_row(ctx->innerPixels, ctx->inner_stride, ctx->inner_h,
                              y, ctx->out_w, ctx->y_ratio_inner, ctx->table_inner, row_i_r, row_i_g, row_i_b);
-        get_scaled_color_row(ctx->coverPixels, ctx->cover_stride, ctx->cover_w, ctx->cover_h,
+        get_scaled_color_row(ctx->coverPixels, ctx->cover_stride, ctx->cover_h,
                              y, ctx->out_w, ctx->y_ratio_cover, ctx->table_cover, row_c_r, row_c_g, row_c_b);
 
         auto* outRow = (uint32_t*)(ctx->outputPixels + y * ctx->out_stride);
@@ -347,8 +347,8 @@ Java_io_github_domity_tankfactory_miragetank_MirageTankCoder_encodeGrayNative(
     for (int i = 0; i < num_threads; ++i) {
         tasks[i].pixels1 = (const uint8_t*)pixels1; tasks[i].pixels2 = (const uint8_t*)pixels2;
         tasks[i].outputPixels = (uint8_t*)outputPixels;
-        tasks[i].info1_stride = info1.stride; tasks[i].info1_w = info1.width; tasks[i].info1_h = info1.height;
-        tasks[i].info2_stride = info2.stride; tasks[i].info2_w = info2.width; tasks[i].info2_h = info2.height;
+        tasks[i].info1_stride = info1.stride; tasks[i].info1_h = info1.height;
+        tasks[i].info2_stride = info2.stride; tasks[i].info2_h = info2.height;
         tasks[i].out_stride = outInfo.stride; tasks[i].out_w = width;         tasks[i].out_h = height;
         tasks[i].y_ratio1 = y_ratio1;         tasks[i].y_ratio2 = y_ratio2;
         tasks[i].table1 = table1;             tasks[i].table2 = table2;
@@ -445,9 +445,9 @@ Java_io_github_domity_tankfactory_miragetank_MirageTankCoder_encodeColorNative(
         tasks[i].coverPixels = (const uint8_t*)coverPixels;
         tasks[i].outputPixels = (uint8_t*)outputPixels;
         tasks[i].inner_stride = innerInfo.stride;
-        tasks[i].inner_w = innerInfo.width;     tasks[i].inner_h = innerInfo.height;
+        tasks[i].inner_h = innerInfo.height;
         tasks[i].cover_stride = coverInfo.stride;
-        tasks[i].cover_w = coverInfo.width;     tasks[i].cover_h = coverInfo.height;
+        tasks[i].cover_h = coverInfo.height;
         tasks[i].out_stride = outInfo.stride;   tasks[i].out_w = width;         tasks[i].out_h = height;
         tasks[i].y_ratio_inner = y_ratio_inner; tasks[i].y_ratio_cover = y_ratio_cover;
         tasks[i].table_inner = table_inner;     tasks[i].table_cover = table_cover;

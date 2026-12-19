@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.graphics.createBitmap
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.R
@@ -78,9 +77,6 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
         }
     }
 
-    fun setImage2Uri(uri: Uri) {
-        _selectedImage2Uri.value = uri
-        preparePreviewEnvironment()
     fun setImage2Uri(uri: Uri?) {
         withValidUri(uri) { valid ->
             _selectedImage2Uri.value = valid
@@ -115,7 +111,7 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
         super.onCleared()
         invalidatePreviews()
         runBlocking {
-            withTimeoutOrNull(2000) {
+            withTimeoutOrNull(2000.milliseconds) {
                 workMutex.withLock { recycleBitmapsNow() }
             }
         }
@@ -131,8 +127,8 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
 
                 val app = getApplication<Application>()
 
-                val temp1 = decodeSampledBitmapFromUri(app, uri1, previewSize, previewSize) ?: return@withLock
-                val temp2 = decodeSampledBitmapFromUri(app, uri2, previewSize, previewSize) ?: return@withLock
+                val temp1 = decodeSampledBitmapFromUri(app, uri1, previewSize, previewSize)
+                val temp2 = decodeSampledBitmapFromUri(app, uri2, previewSize, previewSize)
 
                 val targetW = max(temp1.width, temp2.width)
                 val targetH = max(temp1.height, temp2.height)
@@ -222,16 +218,16 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
         _previewTrigger.value++
     }
 
-    private fun decodeSampledBitmapFromUri(app: Application, uri: Uri, reqWidth: Int, reqHeight: Int): Bitmap? {
+    private fun decodeSampledBitmapFromUri(app: Application, uri: Uri, reqWidth: Int, reqHeight: Int): Bitmap {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        app.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        app.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, options) }
 
         options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
         options.inJustDecodeBounds = false
         options.inPreferredConfig = Bitmap.Config.ARGB_8888
         options.inMutable = true
 
-        return app.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        return app.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, options)!! }
     }
 
     private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
@@ -251,17 +247,17 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
                        scaleInner: Float, scaleCover: Float,
                        desatInner: Float, desatCover: Float, weightInner: Float,
                        grayR: Float, grayG: Float, grayB: Float, format: io.github.domity.tankfactory.ui.components.ImageFormat) {
-        val uri1 = _selectedImage1Uri.value ?: return
-        val uri2 = _selectedImage2Uri.value ?: return
+        val uri1 = _selectedImage1Uri.value!!
+        val uri2 = _selectedImage2Uri.value!!
 
         _isSaving.value = true
 
         viewModelScope.launch {
             val app = getApplication<Application>()
             try {
-                val largeBitmap: Bitmap? = withContext(Dispatchers.IO) {
-                    val photo1 = app.contentResolver.openInputStream(uri1)?.use { BitmapFactory.decodeStream(it) } ?: return@withContext null
-                    val photo2 = app.contentResolver.openInputStream(uri2)?.use { BitmapFactory.decodeStream(it) } ?: return@withContext null
+                val largeBitmap = withContext(Dispatchers.IO) {
+                    val photo1 = app.contentResolver.openInputStream(uri1)!!.use { BitmapFactory.decodeStream(it)!! }
+                    val photo2 = app.contentResolver.openInputStream(uri2)!!.use { BitmapFactory.decodeStream(it)!! }
 
                     val targetW = max(photo1.width, photo2.width)
                     val targetH = max(photo1.height, photo2.height)
@@ -286,15 +282,13 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
                     out
                 }
 
-                if (largeBitmap != null) {
-                    saveImageToDownload(
-                        context = app,
-                        bitmap = largeBitmap,
-                        filename = "MirageTank_${System.currentTimeMillis()}",
-                        format = format
-                    )
-                    largeBitmap.recycle()
-                }
+                saveImageToDownload(
+                    context = app,
+                    bitmap = largeBitmap,
+                    filename = "MirageTank_${System.currentTimeMillis()}",
+                    format = format
+                )
+                largeBitmap.recycle()
             } catch (_: OutOfMemoryError) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(app, app.getString(R.string.image_too_large), Toast.LENGTH_LONG).show()

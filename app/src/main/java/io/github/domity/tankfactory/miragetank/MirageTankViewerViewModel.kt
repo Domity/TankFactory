@@ -7,8 +7,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import androidx.core.graphics.createBitmap
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.ui.components.ImageFormat
 import io.github.domity.tankfactory.ui.components.saveImageToDownload
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +26,6 @@ class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(app
     val selectedImageUri: StateFlow<Uri?> = _selectedImageUri
 
     private var currentImageUri: Uri? = null
-    private var cachedBitmap: Bitmap? = null
 
     fun setImageUri(uri: Uri?) {
         withValidUri(uri) { valid ->
@@ -43,25 +42,21 @@ class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(app
             try {
                 val app = getApplication<Application>()
                 val result = withContext(Dispatchers.IO) {
-                    val bitmap = app.contentResolver.openInputStream(uri)?.use {
-                        BitmapFactory.decodeStream(it)
-                    } ?: return@withContext null
-
+                    val bitmap = app.contentResolver.openInputStream(uri)!!.use {
+                        BitmapFactory.decodeStream(it)!!
+                    }
                     extractLayerWithBackground(bitmap, isDarkMode)
-                }
-
-                if (result != null) {
-                    val layerName = if (isDarkMode) "Inside" else "Surface"
-                    saveImageToDownload(
-                        context = app,
-                        bitmap = result,
-                        filename = "MirageTank_${layerName}_${System.currentTimeMillis()}",
-                        format = format
-                    )
-                    result.recycle()
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
+                val layerName = if (isDarkMode) "Inside" else "Surface"
+                saveImageToDownload(
+                    context = app,
+                    bitmap = result,
+                    filename = "MirageTank_${layerName}_${System.currentTimeMillis()}",
+                    format = format
+                )
+                result.recycle()
             } finally {
                 _isSaving.value = false
             }
@@ -76,10 +71,5 @@ class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(app
         canvas.drawBitmap(bitmap, 0f, 0f, null)
         bitmap.recycle()
         return output
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        cachedBitmap?.recycle()
     }
 }

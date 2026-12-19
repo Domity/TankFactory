@@ -76,7 +76,6 @@ suspend fun saveImageToDownload(
             }
         }
     } catch (e: Exception) {
-        e.printStackTrace()
         withContext(Dispatchers.Main) {
             Toast.makeText(
                 context,

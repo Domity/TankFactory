@@ -47,8 +47,6 @@ class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(app
                     }
                     extractLayerWithBackground(bitmap, isDarkMode)
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
                 val layerName = if (isDarkMode) "Inside" else "Surface"
                 saveImageToDownload(
                     context = app,
@@ -57,6 +55,7 @@ class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(app
                     format = format
                 )
                 result.recycle()
+            } catch (_: Exception) {
             } finally {
                 _isSaving.value = false
             }

@@ -38,6 +38,11 @@ android {
             isDebuggable = false
             vcsInfo.include = false
             proguardFiles("proguard-rules.pro")
+            optimization {
+                baselineProfile {
+                    ignoreFromAllExternalDependencies = true
+                }
+            }
         }
     }
     compileOptions {

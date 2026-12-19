@@ -3,9 +3,14 @@
     public void println(...);
     public java.io.PrintStream append(...);
 }
+-assumenosideeffects class java.lang.Throwable {
+    public void printStackTrace();
+}
 -assumenosideeffects class kotlin.jvm.internal.Intrinsics {
     public static void checkNotNull(...);
+    public static void checkNotNullExpressionValue(...);
     public static void checkExpressionValueIsNotNull(...);
+    public static void checkReturnedValueIsNotNull(...);
     public static void checkNotNullParameter(...);
     public static void checkParameterIsNotNull(...);
     public static void throw*(...);

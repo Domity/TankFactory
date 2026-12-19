@@ -30,8 +30,6 @@ fun FastUriImage(
 
     LaunchedEffect(uri) {
         withContext(Dispatchers.IO) {
-            } catch (e: Exception) {
-                e.printStackTrace()
             val bmp = loadSampledBitmap(context, uri, 500, 500).asImageBitmap()
             withContext(Dispatchers.Main) {
                 imageBitmap = bmp

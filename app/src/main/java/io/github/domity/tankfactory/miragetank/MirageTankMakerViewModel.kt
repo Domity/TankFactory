@@ -293,8 +293,7 @@ class MirageTankMakerViewModel(application: Application) : BaseUriViewModel(appl
                 withContext(Dispatchers.Main) {
                     Toast.makeText(app, app.getString(R.string.image_too_large), Toast.LENGTH_LONG).show()
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (_: Exception) {
             } finally {
                 _isSaving.value = false
             }

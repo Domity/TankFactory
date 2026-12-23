@@ -5,8 +5,7 @@ add_library(
         tankfactory
         SHARED
         mirage_tank_encoder.cpp
-        lsb_tank_encoder.cpp
-        lsb_tank_decoder.cpp
+        lsb_tank.cpp
         prism_tank_encoder.cpp
         prism_tank_decoder.cpp
         prism_tank_renderer.cpp

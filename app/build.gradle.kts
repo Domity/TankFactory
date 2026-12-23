@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.domity.tankfactory"
         minSdk = 31
         targetSdk = 37
-        versionCode = 114
-        versionName = "1.1.4"
+        versionCode = 115
+        versionName = "1.1.5"
         androidResources{
             localeFilters += listOf("zh")
         }

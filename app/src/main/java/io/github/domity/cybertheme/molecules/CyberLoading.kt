@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -22,70 +21,50 @@ import androidx.compose.ui.unit.dp
 import io.github.domity.cybertheme.foundation.CyberTheme
 
 @Composable
-fun CyberLoading(
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-    color: Color = CyberTheme.colors.primary
-) {
-    // 合并动画状态。
-    val transition = rememberInfiniteTransition(label = "l")
-    val p by transition.animateFloat(
+fun CyberLoading(size: Dp = 48.dp) {
+    val color = CyberTheme.colors.primary
+    val progress by rememberInfiniteTransition().animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing)),
-        label = "p"
+        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing))
     )
 
     Spacer(
-        modifier = modifier
+        modifier = Modifier
             .size(size)
             .drawBehind {
-                val w = this.size.width
-                val strokeW = 3.dp.toPx()
-                val thinStroke = Stroke(strokeW / 2, cap = StrokeCap.Butt)
+                val width = this.size.width
+                val stroke = 3.dp.toPx()
+                val thin = Stroke(stroke / 2, cap = StrokeCap.Butt)
+                val cycle = progress * 5 % 1f
+                val wave = if (cycle < 0.5f) cycle * 2 else (1 - cycle) * 2
 
-                // 计算动画值
-                val rotOuter = (p * 4 % 1f) * 360f
-                val rotInner = 360f - (p * 8 % 1f) * 360f
-                val alphaCycle = (p * 5 % 1f)
-                val wave = if (alphaCycle < 0.5f) alphaCycle * 2 else (1 - alphaCycle) * 2
-                val coreAlpha = 0.3f + wave * 0.7f
-
-                // 绘制外圈
-                rotate(rotOuter) {
-                    val inset = strokeW
-                    val dSize = Size(w - inset * 2, w - inset * 2)
-                    val dTopLeft = Offset(inset, inset)
-                    drawArc(color, 0f, 90f, false, dTopLeft, dSize, style = thinStroke)
-                    drawArc(color, 120f, 90f, false, dTopLeft, dSize, style = thinStroke)
-                    drawArc(color.copy(0.5f), 240f, 60f, false, dTopLeft, dSize, style = thinStroke)
+                rotate(progress * 4 % 1f * 360f) {
+                    val arcSize = Size(width - stroke * 2, width - stroke * 2)
+                    val topLeft = Offset(stroke, stroke)
+                    drawArc(color, 0f, 90f, false, topLeft, arcSize, style = thin)
+                    drawArc(color, 120f, 90f, false, topLeft, arcSize, style = thin)
+                    drawArc(color.copy(0.5f), 240f, 60f, false, topLeft, arcSize, style = thin)
                 }
-
-                // 绘制内圈
-                rotate(rotInner) {
-                    val innerD = w / 1.5f
-                    val offset = (w - innerD) / 2
-
+                rotate(360f - progress * 8 % 1f * 360f) {
+                    val inner = width / 1.5f
+                    val offset = (width - inner) / 2
                     drawArc(
                         color = color,
                         startAngle = 0f,
                         sweepAngle = 270f,
                         useCenter = false,
                         topLeft = Offset(offset, offset),
-                        size = Size(innerD, innerD),
-                        style = Stroke(strokeW, cap = StrokeCap.Square)
+                        size = Size(inner, inner),
+                        style = Stroke(stroke, cap = StrokeCap.Square)
                     )
                 }
 
-                // 核心与十字准星
-                val c = center
-                drawCircle(color.copy(alpha = coreAlpha), radius = w / 10, center = c)
-
-                // 准星线
-                val lineLen = w / 4
-                val lineAlpha = color.copy(alpha = 0.3f)
-                drawLine(lineAlpha, Offset(c.x - lineLen, c.y), Offset(c.x + lineLen, c.y), strokeWidth = 2f)
-                drawLine(lineAlpha, Offset(c.x, c.y - lineLen), Offset(c.x, c.y + lineLen), strokeWidth = 2f)
+                drawCircle(color.copy(alpha = 0.3f + wave * 0.7f), radius = width / 10)
+                val reach = width / 4
+                val line = color.copy(alpha = 0.3f)
+                drawLine(line, Offset(center.x - reach, center.y), Offset(center.x + reach, center.y), 2f)
+                drawLine(line, Offset(center.x, center.y - reach), Offset(center.x, center.y + reach), 2f)
             }
     )
 }

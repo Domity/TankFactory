@@ -27,7 +27,6 @@
     <string name="weight_inner">里图权重: %.2f</string>
 
     <string name="lsb_tank_maker_compress_level">压缩度: %d</string>
-    <string name="lsb_tank_viewer_decoded_result">解码结果</string>
     <string name="lsb_tank_maker_tips">提示\n1.更低的压缩度意味着更好的表图质量和更长的制作时间\n2.图片过大时制作和保存速度会变慢，请耐心等待</string>
     <string name="lsb_tank_viewer_tips">提示\n1.如果无法显示解码后的图片，那么它很有可能已经损坏，或不是无影坦克\n2.如果确定图片没有问题，请更换解码软件</string>
 

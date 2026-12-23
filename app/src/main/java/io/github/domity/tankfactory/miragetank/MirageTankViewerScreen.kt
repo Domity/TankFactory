@@ -1,7 +1,5 @@
 package io.github.domity.tankfactory.miragetank
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,72 +22,53 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.domity.tankfactory.R
-import io.github.domity.tankfactory.ui.components.FastUriZoomableImage
-import io.github.domity.tankfactory.ui.components.ImageFormat
-import io.github.domity.tankfactory.ui.theme.MirageTankImageTheme
 import io.github.domity.cybertheme.atoms.CyberSurface
 import io.github.domity.cybertheme.atoms.CyberText
 import io.github.domity.cybertheme.foundation.CyberTheme
-import io.github.domity.cybertheme.molecules.CyberButton
 import io.github.domity.cybertheme.molecules.CyberSwitch
 import io.github.domity.cybertheme.templates.CyberScaffold
+import io.github.domity.tankfactory.R
+import io.github.domity.tankfactory.ui.components.ImageFormat
+import io.github.domity.tankfactory.ui.components.LabeledFormatSwitch
+import io.github.domity.tankfactory.ui.components.SaveButton
+import io.github.domity.tankfactory.ui.components.ZoomableBitmap
+import io.github.domity.tankfactory.ui.components.rememberPicker
+import io.github.domity.tankfactory.ui.components.rememberUriImage
+import io.github.domity.tankfactory.ui.theme.MirageTankImageTheme
 
 @Composable
-fun MirageTankViewerScreen(
-    viewModel: MirageTankViewerViewModel = viewModel()
-) {
-    var isDarkMode by remember { mutableStateOf(false) }
+fun MirageTankViewerScreen(viewModel: MirageTankViewerViewModel = viewModel()) {
+    var whiteBackdrop by remember { mutableStateOf(false) }
     var saveFormat by remember { mutableStateOf(ImageFormat.WEBP) }
+    val uri = viewModel.imageUri
+    val pick = rememberPicker(onPicked = viewModel::setImage)
 
-    val isSaving by viewModel.isSaving.collectAsState()
-    val selectedImageUri by viewModel.selectedImageUri.collectAsState()
-
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> viewModel.setImageUri(uri) }
-    )
-
-    CyberScaffold(useSafeArea = true) {
+    CyberScaffold {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            MirageTankImageTheme(isDarkMode = isDarkMode) {
+            MirageTankImageTheme(white = whiteBackdrop) {
                 CyberSurface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(0.5f)
                         .padding(24.dp)
-                        .clickable { photoPickerLauncher.launch("image/*") },
+                        .clickable(onClick = pick),
                     color = CyberTheme.colors.background,
-                    borderWidth = 1.dp,
                     borderColor = CyberTheme.colors.border
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val uri = selectedImageUri
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (uri == null) {
-                            CyberText(
-                                text = stringResource(id = R.string.select_image).uppercase(),
-                                color = CyberTheme.colors.text,
-                                style = CyberTheme.typography.body
-                            )
+                            CyberText(stringResource(R.string.select_image))
                         } else {
-                            FastUriZoomableImage(
-                                uri = uri,
-                                modifier = Modifier.fillMaxSize(),
-                            )
+                            rememberUriImage(uri)?.let { ZoomableBitmap(it, Modifier.fillMaxSize(), uri) }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp))
             Column(
                 modifier = Modifier.width(220.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -100,50 +78,22 @@ fun MirageTankViewerScreen(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CyberSwitch(
-                            checked = isDarkMode,
-                            onCheckedChange = { isDarkMode = it },
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CyberText(
-                            text = if (saveFormat == ImageFormat.PNG) stringResource(id = R.string.format_png) else stringResource(id = R.string.format_webp),
-                            color = CyberTheme.colors.text,
-                            style = CyberTheme.typography.body
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        CyberSwitch(
-                            checked = saveFormat == ImageFormat.PNG,
-                            onCheckedChange = { saveFormat = if (it) ImageFormat.PNG else ImageFormat.WEBP }
-                        )
-                    }
+                    CyberSwitch(whiteBackdrop) { whiteBackdrop = it }
+                    LabeledFormatSwitch(saveFormat) { saveFormat = it }
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                CyberButton(
-                    text = if (isSaving) stringResource(id = R.string.saving) else stringResource(id = R.string.save),
-                    onClick = { viewModel.saveImage(isDarkMode, saveFormat) },
-                    enabled = selectedImageUri != null && !isSaving,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    isPrimary = false
-                )
+                Spacer(Modifier.height(24.dp))
+                SaveButton(
+                    saving = viewModel.isSaving,
+                    enabled = uri != null,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) { viewModel.save(whiteBackdrop, saveFormat) }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
             CyberText(
-                text = stringResource(id = R.string.mirage_tank_viewer_tips),
-                modifier = Modifier.padding(bottom = 16.dp),
-                color = CyberTheme.colors.text,
-                style = CyberTheme.typography.body
+                text = stringResource(R.string.mirage_tank_viewer_tips),
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
     }

@@ -1,74 +1,52 @@
 package io.github.domity.tankfactory.miragetank
 
 import android.app.Application
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
-import androidx.core.graphics.createBitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import io.github.domity.tankfactory.BaseUriViewModel
 import io.github.domity.tankfactory.ui.components.ImageFormat
+import io.github.domity.tankfactory.ui.components.decodeBitmap
+import io.github.domity.tankfactory.ui.components.newBitmap
 import io.github.domity.tankfactory.ui.components.saveImageToDownload
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MirageTankViewerViewModel(application: Application) : BaseUriViewModel(application) {
+    var imageUri by mutableStateOf<Uri?>(null)
+        private set
+    var isSaving by mutableStateOf(false)
+        private set
 
-    private val _isSaving = MutableStateFlow(false)
-    val isSaving: StateFlow<Boolean> = _isSaving
+    fun setImage(uri: Uri?) = withValidUri(uri) { imageUri = it }
 
-    private val _selectedImageUri = MutableStateFlow<Uri?>(null)
-    val selectedImageUri: StateFlow<Uri?> = _selectedImageUri
-
-    private var currentImageUri: Uri? = null
-
-    fun setImageUri(uri: Uri?) {
-        withValidUri(uri) { valid ->
-            currentImageUri = valid
-            _selectedImageUri.value = valid
-        }
-    }
-
-    fun saveImage(isDarkMode: Boolean, format: ImageFormat) {
-        val uri = currentImageUri!!
-        _isSaving.value = true
-
+    fun save(white: Boolean, format: ImageFormat) {
+        val uri = imageUri!!
+        isSaving = true
         viewModelScope.launch {
             try {
-                val app = getApplication<Application>()
                 val result = withContext(Dispatchers.IO) {
-                    val bitmap = app.contentResolver.openInputStream(uri)!!.use {
-                        BitmapFactory.decodeStream(it)!!
+                    val bitmap = app.decodeBitmap(uri)
+                    newBitmap(bitmap.width, bitmap.height).also {
+                        Canvas(it).run {
+                            drawColor(if (white) Color.WHITE else Color.BLACK)
+                            drawBitmap(bitmap, 0f, 0f, null)
+                        }
+                        bitmap.recycle()
                     }
-                    extractLayerWithBackground(bitmap, isDarkMode)
                 }
-                val layerName = if (isDarkMode) "Inside" else "Surface"
-                saveImageToDownload(
-                    context = app,
-                    bitmap = result,
-                    filename = "MirageTank_${layerName}_${System.currentTimeMillis()}",
-                    format = format
-                )
+                val layer = if (white) "Surface" else "Inside"
+                saveImageToDownload(app, result, "MirageTank_${layer}_${System.currentTimeMillis()}", format)
                 result.recycle()
             } catch (_: Exception) {
             } finally {
-                _isSaving.value = false
+                isSaving = false
             }
         }
-    }
-
-    private fun extractLayerWithBackground(bitmap: Bitmap, isDarkMode: Boolean): Bitmap {
-        val output = createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
-        val bgColor = if (isDarkMode) Color.BLACK else Color.WHITE
-        canvas.drawColor(bgColor)
-        canvas.drawBitmap(bitmap, 0f, 0f, null)
-        bitmap.recycle()
-        return output
     }
 }

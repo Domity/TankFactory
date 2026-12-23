@@ -2,35 +2,43 @@ package io.github.domity.tankfactory
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import io.github.domity.cybertheme.molecules.NeonText
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import io.github.domity.cybertheme.foundation.CyberTheme
-import io.github.domity.cybertheme.molecules.CutCorners
+import io.github.domity.cybertheme.foundation.CyberTypography
 import io.github.domity.cybertheme.molecules.CyberButton
+import io.github.domity.cybertheme.molecules.NeonText
 import io.github.domity.cybertheme.templates.CyberScaffold
 import io.github.domity.tankfactory.encrypt.EncryptMakerScreen
 import io.github.domity.tankfactory.encrypt.EncryptViewerScreen
@@ -41,182 +49,95 @@ import io.github.domity.tankfactory.miragetank.MirageTankViewerScreen
 import io.github.domity.tankfactory.prismtank.PrismTankMakerScreen
 import io.github.domity.tankfactory.prismtank.PrismTankViewerScreen
 import io.github.domity.tankfactory.ui.about.AboutDialog
-import io.github.domity.tankfactory.ui.theme.TankFactoryTheme
+import kotlinx.coroutines.launch
 
-object ScreenRoutes {
-    const val MAIN_MENU = "main_menu"
-    const val VIEW_MIRAGE = "view_Mtank"
-    const val MAKE_MIRAGE = "make_Mtank"
-    const val VIEW_LSB = "view_LSBTank"
-    const val MAKE_LSB = "make_LSBtank"
-    const val VIEW_PRISM = "view_prismtank"
-    const val MAKE_PRISM = "make_prismtank"
-    const val VIEW_ENCRYPT = "view_encrypt"
-    const val MAKE_ENCRYPT = "make_encrypt"
+private const val MENU = -1
+
+private val Screens: List<Pair<Int, @Composable () -> Unit>> = listOf(
+    R.string.view_mirage_tank to { MirageTankViewerScreen() },
+    R.string.make_mirage_tank to { MirageTankMakerScreen() },
+    R.string.view_lsb_tank to { LSBTankViewerScreen() },
+    R.string.make_lsb_tank to { LSBTankMakerScreen() },
+    R.string.view_prism_tank to { PrismTankViewerScreen() },
+    R.string.make_prism_tank to { PrismTankMakerScreen() },
+    R.string.view_encrypt to { EncryptViewerScreen() },
+    R.string.make_encrypt to { EncryptMakerScreen() },
+)
+
+private class ScreenOwner(activity: ComponentActivity) :
+    ViewModelStoreOwner, HasDefaultViewModelProviderFactory by activity {
+    override val viewModelStore = ViewModelStore()
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        setContent { AppNavigator(this) }
+    }
+}
 
-        setContent {
-            TankFactoryTheme {
-                AppNavigator()
+@Composable
+private fun AppNavigator(activity: ComponentActivity) {
+    var route by rememberSaveable { mutableIntStateOf(MENU) }
+    val fade = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val navigate = { target: Int ->
+        route = target
+        scope.launch {
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(700))
+        }
+        Unit
+    }
+
+    Box(Modifier.graphicsLayer { alpha = fade.value }) {
+        if (route == MENU) {
+            MainMenuScreen(navigate)
+        } else {
+            val owner = remember(route) { ScreenOwner(activity) }
+            DisposableEffect(owner) {
+                onDispose { owner.viewModelStore.clear() }
             }
+            BackHandler { navigate(MENU) }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner, Screens[route].second)
         }
     }
 }
 
 @Composable
-fun AppNavigator() {
-    val navController = rememberNavController()
+private fun MainMenuScreen(onNavigate: (Int) -> Unit) {
+    var showAbout by remember { mutableStateOf(false) }
 
-    NavHost(navController = navController, startDestination = ScreenRoutes.MAIN_MENU) {
-        composable(ScreenRoutes.MAIN_MENU) {
-            MainMenuScreen(
-                onNavigate = { route ->
-                    navController.navigateSingleTopTo(route)
-                }
+    CyberScaffold {
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            NeonText(
+                text = "TANK FACTORY",
+                neonColor = CyberTheme.colors.primary,
+                style = CyberTypography.headline.copy(fontSize = 48.sp),
             )
-        }
-        composable(ScreenRoutes.VIEW_MIRAGE) { MirageTankViewerScreen() }
-        composable(ScreenRoutes.MAKE_MIRAGE) { MirageTankMakerScreen() }
-        composable(ScreenRoutes.VIEW_LSB) { LSBTankViewerScreen() }
-        composable(ScreenRoutes.MAKE_LSB) { LSBTankMakerScreen() }
-        composable(ScreenRoutes.VIEW_PRISM){PrismTankViewerScreen()}
-        composable(ScreenRoutes.MAKE_PRISM){PrismTankMakerScreen()}
-        composable(ScreenRoutes.VIEW_ENCRYPT) { EncryptViewerScreen() }
-        composable(ScreenRoutes.MAKE_ENCRYPT) { EncryptMakerScreen() }
-    }
-}
-
-fun NavController.navigateSingleTopTo(route: String) {
-    this.navigate(route) {
-        launchSingleTop = true
-    }
-}
-
-@Composable
-fun MainMenuScreen(
-    onNavigate: (String) -> Unit
-) {
-    var showAboutDialog by remember { mutableStateOf(false) }
-
-    CyberScaffold(useSafeArea = true) {
-        Box(modifier = Modifier.fillMaxSize()) {
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                NeonText(
-                    text = "TANK FACTORY",
-                    neonColor = CyberTheme.colors.primary,
-                    style = CyberTheme.typography.headline.copy(fontSize = 48.sp),
-                )
-
-                Spacer(modifier = Modifier.height(48.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CyberButton(
-                        text = stringResource(id = R.string.view_mirage_tank),
-                        onClick = { onNavigate(ScreenRoutes.VIEW_MIRAGE) },
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                    CyberButton(
-                        text = stringResource(id = R.string.make_mirage_tank),
-                        onClick = { onNavigate(ScreenRoutes.MAKE_MIRAGE) },
-                        isPrimary = true,
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CyberButton(
-                        text = stringResource(id = R.string.view_lsb_tank),
-                        onClick = { onNavigate(ScreenRoutes.VIEW_LSB) },
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                    CyberButton(
-                        text = stringResource(id = R.string.make_lsb_tank),
-                        onClick = { onNavigate(ScreenRoutes.MAKE_LSB) },
-                        isPrimary = true,
-                        modifier = Modifier.weight(1f) ,
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CyberButton(
-                        text = stringResource(id = R.string.view_prism_tank),
-                        onClick = { onNavigate(ScreenRoutes.VIEW_PRISM) },
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                    CyberButton(
-                        text = stringResource(id = R.string.make_prism_tank),
-                        onClick = { onNavigate(ScreenRoutes.MAKE_PRISM) },
-                        isPrimary = true,
-                        modifier = Modifier.weight(1f) ,
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CyberButton(
-                        text = stringResource(id = R.string.view_encrypt),
-                        onClick = { onNavigate(ScreenRoutes.VIEW_ENCRYPT) },
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
-                    CyberButton(
-                        text = stringResource(id = R.string.make_encrypt),
-                        onClick = { onNavigate(ScreenRoutes.MAKE_ENCRYPT) },
-                        isPrimary = true,
-                        modifier = Modifier.weight(1f),
-                        cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                    )
+            for (row in Screens.indices step 2) {
+                Spacer(Modifier.height(if (row == 0) 48.dp else 24.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (index in row..row + 1) {
+                        CyberButton(
+                            text = stringResource(Screens[index].first),
+                            onClick = { onNavigate(index) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 32.dp)
-            ) {
-                CyberButton(
-                    text = stringResource(id = R.string.about),
-                    onClick = { showAboutDialog = true },
-                    isPrimary = false,
-                    modifier = Modifier.width(120.dp),
-                    cutCorners = CutCorners(topLeft = 8.dp, topRight = 8.dp, bottomLeft = 8.dp, bottomRight = 8.dp)
-                )
-            }
         }
+        CyberButton(
+            text = stringResource(R.string.about),
+            onClick = { showAbout = true },
+            isPrimary = false,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).width(120.dp)
+        )
     }
-
-    if (showAboutDialog) {
-        AboutDialog(onDismiss = { showAboutDialog = false })
-    }
+    if (showAbout) AboutDialog { showAbout = false }
 }

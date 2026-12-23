@@ -5,11 +5,10 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:largeHeap="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/Theme.TankFactory">
         <activity
             android:name="io.github.domity.tankfactory.MainActivity"
-            android:exported="true"
-            android:theme="@style/Theme.TankFactory">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

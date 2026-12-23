@@ -24,8 +24,6 @@
 -keep,allowoptimization public class * extends android.app.Service
 -keep,allowoptimization public class * extends android.content.BroadcastReceiver
 -keep,allowoptimization public class * extends android.content.ContentProvider
--keep,allowoptimization class androidx.navigation.Navigator$Name { *; }
--keep,allowoptimization @androidx.navigation.Navigator$Name class *
 -assumenosideeffects class android.util.Log {
     public static boolean isLoggable(java.lang.String, int);
     public static int v(...);

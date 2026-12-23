@@ -147,3 +147,26 @@ fun SaveButton(
         enabled = enabled && !saving
     )
 }
+
+@Composable
+fun ViewportSlot(
+    session: ViewportRenderSession,
+    loading: Boolean,
+    modifier: Modifier,
+    loadingSize: Dp = 48.dp,
+) {
+    val size = session.sourceSize
+    CyberSurface(
+        modifier = modifier,
+        borderColor = if (size != null) CyberTheme.colors.primary else CyberTheme.colors.border
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
+            if (size != null) {
+                ViewportImage(session, size, Modifier.fillMaxSize())
+            } else if (!loading) {
+                Placeholder(stringResource(R.string.generated_image))
+            }
+            if (loading || (size != null && session.frame == null)) LoadingOverlay(loadingSize)
+        }
+    }
+}

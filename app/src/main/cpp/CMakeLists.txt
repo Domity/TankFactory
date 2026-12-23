@@ -10,15 +10,11 @@ add_library(
         prism_tank_encoder.cpp
         prism_tank_decoder.cpp
         prism_tank_renderer.cpp
+        viewport_renderer.cpp
         encrypt.cpp
 )
 
-find_library(jnigraphics-lib jnigraphics)
-
-target_link_libraries(
-        tankfactory
-        ${jnigraphics-lib}
-)
+target_link_libraries(tankfactory jnigraphics)
 
 target_compile_options(tankfactory PRIVATE
         -O3

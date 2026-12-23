@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -134,6 +135,28 @@ fun ZoomableBitmap(
                 (bitmap.height * it.scale).roundToInt().coerceAtLeast(1),
             ),
             filterQuality = if (pixelated || it.scale >= 1.0) FilterQuality.None else FilterQuality.Low,
+        )
+    }
+}
+
+@Composable
+fun ViewportImage(session: ViewportRenderSession, sourceSize: IntSize, modifier: Modifier = Modifier) {
+    val frame = session.frame
+    val image = remember(frame) { frame?.bitmap?.asImageBitmap() }
+    ZoomCanvas(sourceSize, modifier, null, false, session::renderViewport) {
+        if (frame == null || image == null) return@ZoomCanvas
+        val ratio = it.scale / frame.scale
+        drawImage(
+            image = image,
+            dstOffset = IntOffset(
+                (frame.left * it.scale + it.tx).roundToInt(),
+                (frame.top * it.scale + it.ty).roundToInt(),
+            ),
+            dstSize = IntSize(
+                (image.width * ratio).roundToInt().coerceAtLeast(1),
+                (image.height * ratio).roundToInt().coerceAtLeast(1),
+            ),
+            filterQuality = FilterQuality.None,
         )
     }
 }

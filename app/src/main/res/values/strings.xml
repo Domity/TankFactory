@@ -30,7 +30,6 @@
     <string name="lsb_tank_maker_tips">提示\n1.更低的压缩度意味着更好的表图质量和更长的制作时间\n2.图片过大时制作和保存速度会变慢，请耐心等待</string>
     <string name="lsb_tank_viewer_tips">提示\n1.如果无法显示解码后的图片，那么它很有可能已经损坏，或不是无影坦克\n2.如果确定图片没有问题，请更换解码软件</string>
 
-    <string name="encrypt_maker_password">密码: %s</string>
     <string name="encrypt_maker_copy_password">复制密码</string>
     <string name="encrypt_maker_password_copied">密码已复制</string>
     <string name="encrypt_maker_encrypting">加密中</string>

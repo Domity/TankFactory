@@ -1,10 +1,5 @@
 package io.github.domity.tankfactory.miragetank
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,84 +14,41 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.domity.cybertheme.molecules.CyberLoading
 import io.github.domity.cybertheme.atoms.CyberSurface
 import io.github.domity.cybertheme.atoms.CyberText
 import io.github.domity.cybertheme.foundation.CyberTheme
 import io.github.domity.cybertheme.molecules.CyberButton
-import io.github.domity.cybertheme.molecules.CyberSlider
 import io.github.domity.cybertheme.molecules.CyberSwitch
 import io.github.domity.cybertheme.templates.CyberScaffold
 import io.github.domity.tankfactory.R
-import io.github.domity.tankfactory.ui.components.FastUriImage
+import io.github.domity.tankfactory.ui.components.FormatSwitch
 import io.github.domity.tankfactory.ui.components.ImageFormat
+import io.github.domity.tankfactory.ui.components.ImageSlot
+import io.github.domity.tankfactory.ui.components.LabeledSlider
+import io.github.domity.tankfactory.ui.components.LoadingOverlay
+import io.github.domity.tankfactory.ui.components.Panel
+import io.github.domity.tankfactory.ui.components.Placeholder
+import io.github.domity.tankfactory.ui.components.SaveButton
 import io.github.domity.tankfactory.ui.components.ZoomableBitmap
 import io.github.domity.tankfactory.ui.theme.MirageTankImageTheme
 
 @Composable
-fun MirageTankMakerScreen(
-    viewModel: MirageTankMakerViewModel = viewModel()
-) {
-    LaunchedEffect(Unit) {
-        viewModel.onMakerScreenEntered()
-    }
-
-    val selectedImage1Uri by viewModel.selectedImage1Uri.collectAsState()
-    val selectedImage2Uri by viewModel.selectedImage2Uri.collectAsState()
-
-    val previewTrigger by viewModel.previewTrigger.collectAsState()
-    val previewImageBitmap = remember(previewTrigger) {
-        viewModel.previewOutputBmp?.asImageBitmap()
-    }
-
-    val isSaving by viewModel.isSaving.collectAsState()
-
-    var photo1K by remember { mutableFloatStateOf(1.0f) }
-    var photo2K by remember { mutableFloatStateOf(1.0f) }
-    var threshold by remember { mutableFloatStateOf(127f) }
-    var generatedImageDarkBackground by remember { mutableStateOf(false) }
-    var colorMode by remember { mutableStateOf(false) }
-    
-    var scaleInner by remember { mutableFloatStateOf(0.3f) }
-    var scaleCover by remember { mutableFloatStateOf(0.2f) }
-    var desatInner by remember { mutableFloatStateOf(0.0f) }
-    var desatCover by remember { mutableFloatStateOf(0.0f) }
-    var weightInner by remember { mutableFloatStateOf(0.7f) }
-    
+fun MirageTankMakerScreen(viewModel: MirageTankMakerViewModel = viewModel()) {
+    val params = viewModel.params
+    val preview = viewModel.preview
+    var whiteBackdrop by remember { mutableStateOf(false) }
     var saveFormat by remember { mutableStateOf(ImageFormat.WEBP) }
 
-    val imagePickerLauncher1 = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> viewModel.setImage1Uri(uri) }
-    )
-    val imagePickerLauncher2 = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> viewModel.setImage2Uri(uri) }
-    )
-
-    val updatePreview = {
-        viewModel.updatePreview(
-            photo1K, photo2K, threshold.toInt(), colorMode,
-            scaleInner, scaleCover, desatInner, desatCover, weightInner,
-            0.299f, 0.587f, 0.114f
-        )
-    }
-
-    CyberScaffold(useSafeArea = true) {
+    CyberScaffold {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -104,184 +56,94 @@ fun MirageTankMakerScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
+                modifier = Modifier.fillMaxWidth().height(200.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                ImageSelectionSlot(
-                    modifier = Modifier.weight(1f),
-                    uri = selectedImage1Uri,
-                    placeholderText = stringResource(id = R.string.cover_image),
-                    onClick = { imagePickerLauncher1.launch("image/*") }
+                ImageSlot(
+                    viewModel.coverUri,
+                    stringResource(R.string.cover_image),
+                    viewModel::setCover,
+                    Modifier.weight(1f)
                 )
-
-                ImageSelectionSlot(
-                    modifier = Modifier.weight(1f),
-                    uri = selectedImage2Uri,
-                    placeholderText = stringResource(id = R.string.hidden_image),
-                    onClick = { imagePickerLauncher2.launch("image/*") }
+                ImageSlot(
+                    viewModel.innerUri,
+                    stringResource(R.string.hidden_image),
+                    viewModel::setInner,
+                    Modifier.weight(1f)
                 )
             }
+
             Spacer(Modifier.height(24.dp))
 
-            if (!colorMode) {
-                CyberSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = CyberTheme.colors.surface,
-                    borderWidth = 1.dp,
-                    borderColor = CyberTheme.colors.border
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        ControlRow(
-                            label = stringResource(id = R.string.mirage_tank_maker_cover_image_brightness, photo1K),
-                            value = photo1K,
-                            range = 0.1f..2.0f,
-                            onValueChange = {
-                                photo1K = it
-                                updatePreview()
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.mirage_tank_maker_hidden_image_brightness, photo2K),
-                            value = photo2K,
-                            range = 0.1f..2.0f,
-                            onValueChange = {
-                                photo2K = it
-                                updatePreview()
-                            }
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.mirage_tank_maker_threshold, threshold.toInt()),
-                            value = threshold,
-                            range = 1f..250f,
-                            onValueChange = {
-                                threshold = it
-                                updatePreview()
-                            }
-                        )
-                    }
-                }
-            } else {
-                CyberSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = CyberTheme.colors.surface,
-                    borderWidth = 1.dp,
-                    borderColor = CyberTheme.colors.border
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        ControlRow(
-                            label = stringResource(id = R.string.scale_cover, scaleCover),
-                            value = scaleCover,
-                            range = 0f..1f,
-                            onValueChange = {
-                                scaleCover = it
-                                updatePreview()
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.scale_inner, scaleInner),
-                            value = scaleInner,
-                            range = 0f..1f,
-                            onValueChange = {
-                                scaleInner = it
-                                updatePreview()
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.desat_cover, desatCover),
-                            value = desatCover,
-                            range = 0f..1f,
-                            onValueChange = {
-                                desatCover = it
-                                updatePreview()
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.desat_inner, desatInner),
-                            value = desatInner,
-                            range = 0f..1f,
-                            onValueChange = {
-                                desatInner = it
-                                updatePreview()
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-
-                        ControlRow(
-                            label = stringResource(id = R.string.weight_inner, weightInner),
-                            value = weightInner,
-                            range = 0f..1f,
-                            onValueChange = {
-                                weightInner = it
-                                updatePreview()
-                            }
-                        )
-                    }
+            Panel {
+                if (params.colorMode) {
+                    LabeledSlider(
+                        stringResource(R.string.scale_cover, params.coverScale), params.coverScale, 0f..1f
+                    ) { viewModel.update(params.copy(coverScale = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.scale_inner, params.innerScale), params.innerScale, 0f..1f
+                    ) { viewModel.update(params.copy(innerScale = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.desat_cover, params.coverDesat), params.coverDesat, 0f..1f
+                    ) { viewModel.update(params.copy(coverDesat = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.desat_inner, params.innerDesat), params.innerDesat, 0f..1f
+                    ) { viewModel.update(params.copy(innerDesat = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.weight_inner, params.innerWeight), params.innerWeight, 0f..1f
+                    ) { viewModel.update(params.copy(innerWeight = it)) }
+                } else {
+                    LabeledSlider(
+                        stringResource(R.string.mirage_tank_maker_cover_image_brightness, params.coverGain),
+                        params.coverGain,
+                        0.1f..2f
+                    ) { viewModel.update(params.copy(coverGain = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.mirage_tank_maker_hidden_image_brightness, params.innerGain),
+                        params.innerGain,
+                        0.1f..2f
+                    ) { viewModel.update(params.copy(innerGain = it)) }
+                    Spacer(Modifier.height(16.dp))
+                    LabeledSlider(
+                        stringResource(R.string.mirage_tank_maker_threshold, params.threshold.toInt()),
+                        params.threshold,
+                        1f..250f
+                    ) { viewModel.update(params.copy(threshold = it)) }
                 }
             }
 
             Spacer(Modifier.height(24.dp))
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
+                modifier = Modifier.fillMaxWidth().height(220.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                MirageTankImageTheme(isDarkMode = generatedImageDarkBackground) {
+                MirageTankImageTheme(white = whiteBackdrop) {
                     CyberSurface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         color = CyberTheme.colors.background,
-                        borderWidth = 1.dp,
                         borderColor = CyberTheme.colors.border
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize().padding(8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (previewImageBitmap != null) {
+                            if (preview != null) {
                                 ZoomableBitmap(
-                                    bitmap = previewImageBitmap,
+                                    bitmap = preview,
                                     modifier = Modifier.fillMaxSize(),
-                                    resetKey = selectedImage1Uri to selectedImage2Uri,
-                                    capFitAtOne = false,
-                                    pixelated = false,
+                                    resetKey = viewModel.coverUri to viewModel.innerUri,
                                 )
                             } else {
-                                CyberText(
-                                    text = stringResource(id = R.string.generated_image),
-                                    color = CyberTheme.colors.textDim,
-                                    style = CyberTheme.typography.body
-                                )
+                                Placeholder(stringResource(R.string.generated_image))
                             }
-
-                            if (isSaving) {
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .background(CyberTheme.colors.background.copy(alpha = 0.7f))
-                                )
-                                CyberLoading(
-                                    size = 48.dp,
-                                    color = CyberTheme.colors.primary
-                                )
-                            }
+                            if (viewModel.isSaving) LoadingOverlay()
                         }
                     }
                 }
@@ -291,96 +153,27 @@ fun MirageTankMakerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CyberSwitch(
-                        checked = generatedImageDarkBackground,
-                        onCheckedChange = { generatedImageDarkBackground = it }
-                    )
+                    CyberSwitch(whiteBackdrop) { whiteBackdrop = it }
                     CyberButton(
-                        text = stringResource(id = R.string.color_mode),
-                        onClick = {
-                            colorMode = !colorMode
-                            updatePreview()
-                        },
-                        enabled = !isSaving,
+                        text = stringResource(R.string.color_mode),
+                        onClick = { viewModel.update(params.copy(colorMode = !params.colorMode)) },
+                        enabled = !viewModel.isSaving,
                         modifier = Modifier.fillMaxWidth(),
-                        isPrimary = colorMode
+                        isPrimary = params.colorMode
                     )
-
-                        CyberText(
-                            text = if (saveFormat == ImageFormat.PNG) stringResource(id = R.string.format_png) else stringResource(id = R.string.format_webp),
-                            color = CyberTheme.colors.text,
-                            style = CyberTheme.typography.body
-                        )
-                        CyberSwitch(
-                            checked = saveFormat == ImageFormat.PNG,
-                            onCheckedChange = { saveFormat = if (it) ImageFormat.PNG else ImageFormat.WEBP }
-                        )
-
-
-                    CyberButton(
-                        text = if (isSaving) stringResource(id = R.string.saving) else stringResource(id = R.string.save),
-                        onClick = {
-                            viewModel.saveMirageTank(
-                                photo1K, photo2K, threshold.toInt(), colorMode,
-                                scaleInner, scaleCover, desatInner, desatCover, weightInner,
-                                0.299f, 0.587f, 0.114f, saveFormat
-                            )
-                        },
-                        enabled = selectedImage1Uri != null && selectedImage2Uri != null && !isSaving,
-                        modifier = Modifier.fillMaxWidth(),
-                        isPrimary = false
-                    )
+                    CyberText(saveFormat.name)
+                    FormatSwitch(saveFormat) { saveFormat = it }
+                    SaveButton(
+                        saving = viewModel.isSaving,
+                        enabled = viewModel.coverUri != null && viewModel.innerUri != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { viewModel.save(saveFormat) }
                 }
             }
 
             Spacer(Modifier.height(24.dp))
 
-
-            CyberText(
-                text = stringResource(id = R.string.mirage_tank_maker_tips),
-                color = CyberTheme.colors.text,
-                style = CyberTheme.typography.body
-            )
+            CyberText(stringResource(R.string.mirage_tank_maker_tips))
         }
     }
 }
-
-@Composable
-private fun ImageSelectionSlot(
-    modifier: Modifier = Modifier,
-    uri: Uri?,
-    placeholderText: String,
-    onClick: () -> Unit
-) {
-    CyberSurface(
-        modifier = modifier
-            .fillMaxHeight()
-            .clickable(onClick = onClick),
-        color = CyberTheme.colors.surface,
-        borderWidth = 1.dp,
-        borderColor = if (uri != null) CyberTheme.colors.primary else CyberTheme.colors.border
-    ) {
-        Box(modifier = Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
-            if (uri == null) {
-                CyberText(text = placeholderText, color = CyberTheme.colors.textDim, style = CyberTheme.typography.body)
-            } else {
-                FastUriImage(uri = uri, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-            }
-        }
-    }
-}
-
-@Composable
-private fun ControlRow(
-    label: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
-) {
-    Column {
-        CyberText(text = label, color = CyberTheme.colors.text, style = CyberTheme.typography.body)
-        Spacer(Modifier.height(8.dp))
-        CyberSlider(value = value, onValueChange = onValueChange, range = range)
-    }
-}
-

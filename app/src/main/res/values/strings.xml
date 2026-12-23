@@ -26,9 +26,6 @@
     <string name="desat_cover">表图去饱和: %.2f</string>
     <string name="weight_inner">里图权重: %.2f</string>
 
-    <string name="format_png">PNG</string>
-    <string name="format_webp">WEBP</string>
-
     <string name="lsb_tank_maker_compress_level">压缩度: %d</string>
     <string name="lsb_tank_viewer_decoded_result">解码结果</string>
     <string name="lsb_tank_maker_tips">提示\n1.更低的压缩度意味着更好的表图质量和更长的制作时间\n2.图片过大时制作和保存速度会变慢，请耐心等待</string>

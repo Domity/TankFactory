@@ -12,83 +12,49 @@ import io.github.domity.tankfactory.prismtank.PrismPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
+import java.io.OutputStream
 
-enum class ImageFormat {
-    PNG, WEBP
+enum class ImageFormat(val mimeType: String, val compressFormat: Bitmap.CompressFormat) {
+    PNG("image/png", Bitmap.CompressFormat.PNG),
+    WEBP("image/webp", Bitmap.CompressFormat.WEBP_LOSSLESS);
+
+    val extension get() = ".${name.lowercase()}"
 }
 
-private data class ImageEncoding(
-    val mimeType: String,
-    val compressFormat: Bitmap.CompressFormat,
-    val extension: String,
-    val quality: Int,
-    val metadataKey: String,
-)
+suspend fun saveToDownloads(
+    context: Context,
+    name: String,
+    mimeType: String,
+    write: (OutputStream) -> Unit,
+) {
+    val message = try {
+        withContext(Dispatchers.IO) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+            BufferedOutputStream(resolver.openOutputStream(uri)!!, 65536).use(write)
+        }
+        context.getString(R.string.save_success)
+    } catch (e: Exception) {
+        context.getString(R.string.save_failed, e.message)
+    }
+    withContext(Dispatchers.Main) { Toast.makeText(context, message, Toast.LENGTH_LONG).show() }
+}
 
 suspend fun saveImageToDownload(
     context: Context,
     bitmap: Bitmap,
-    filename: String,
-    format: ImageFormat = ImageFormat.WEBP,
+    name: String,
+    format: ImageFormat,
     preset: PrismPreset? = null,
-) {
-    var success = false
-    val encoding = encodingOf(format)
-    val finalFilename = if (filename.endsWith(".png") || filename.endsWith(".webp")) {
-        filename.substringBeforeLast('.') + encoding.extension
+) = saveToDownloads(context, name + format.extension, format.mimeType) { output ->
+    if (preset == null) {
+        bitmap.compress(format.compressFormat, 0, output)
     } else {
-        filename + encoding.extension
+        PrismMetadata.write(bitmap, format, preset, context.cacheDir, output)
     }
-
-    try {
-        withContext(Dispatchers.IO) {
-            val source = if (preset != null) {
-                PrismMetadata.attach(bitmap, encoding.metadataKey, preset, context.cacheDir)
-            } else null
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, finalFilename)
-                put(MediaStore.MediaColumns.MIME_TYPE, encoding.mimeType)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)?.let { uri ->
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    BufferedOutputStream(stream, 65536).use { output ->
-                        if (source != null) {
-                            source.inputStream().use { it.copyTo(output) }
-                        } else {
-                            bitmap.compress(encoding.compressFormat, encoding.quality, output)
-                        }
-                        output.flush()
-                        success = true
-                    }
-                }
-            }
-            source?.delete()
-        }
-
-        withContext(Dispatchers.Main) {
-            if (success) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.save_success),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    } catch (e: Exception) {
-        withContext(Dispatchers.Main) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.save_failed, e.message),
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-}
-
-private fun encodingOf(format: ImageFormat): ImageEncoding = when (format) {
-    ImageFormat.PNG -> ImageEncoding("image/png", Bitmap.CompressFormat.PNG, ".png", 0, "png")
-    ImageFormat.WEBP -> ImageEncoding(
-        "image/webp", Bitmap.CompressFormat.WEBP_LOSSLESS, ".webp", 0, "webp"
-    )
 }

@@ -6,7 +6,6 @@ kotlin = "2.2.21"
 kotlinxCoroutinesAndroid = "1.10.2"
 lifecycle = "2.9.4"
 foundation = "1.10.4"
-exifinterface = "1.4.2"
 
 
 [libraries]
@@ -16,7 +15,6 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-ui = { module = "androidx.compose.ui:ui" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
-androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

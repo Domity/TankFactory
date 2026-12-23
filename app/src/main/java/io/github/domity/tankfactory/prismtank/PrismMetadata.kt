@@ -1,37 +1,31 @@
 package io.github.domity.tankfactory.prismtank
 
 import android.graphics.Bitmap
-import androidx.exifinterface.media.ExifInterface
+import android.media.ExifInterface
+import io.github.domity.tankfactory.ui.components.ImageFormat
 import java.io.File
-import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 
 object PrismMetadata {
     private const val PRESET_TAG = ExifInterface.TAG_IMAGE_DESCRIPTION
-    fun attach(bitmap: Bitmap, formatKey: String, preset: PrismPreset, workDir: File): File? {
-        val extension = if (formatKey == "png") ".png" else ".webp"
-        val compressFormat = if (formatKey == "png") {
-            Bitmap.CompressFormat.PNG
-        } else {
-            Bitmap.CompressFormat.WEBP_LOSSLESS
-        }
-        var target: File? = null
+
+    fun write(bitmap: Bitmap, format: ImageFormat, preset: PrismPreset, workDir: File, output: OutputStream) {
+        val file = File.createTempFile("prism_", format.extension, workDir)
         try {
-            target = File.createTempFile("prism_", extension, workDir)
-            FileOutputStream(target).use { stream ->
-                if (!bitmap.compress(compressFormat, 100, stream)) return null
+            file.outputStream().use { bitmap.compress(format.compressFormat, 100, it) }
+            ExifInterface(file.path).run {
+                setAttribute(PRESET_TAG, preset.serialize())
+                saveAttributes()
             }
-            val exif = ExifInterface(target.absolutePath)
-            exif.setAttribute(PRESET_TAG, preset.serialize())
-            exif.saveAttributes()
-            return target
-        } catch (_: Exception) {
-            target?.delete()
-            return null
+            file.inputStream().use { it.copyTo(output) }
+        } finally {
+            file.delete()
         }
     }
 
-    fun read(file: File): PrismPreset? = try {
-        ExifInterface(file.absolutePath).getAttribute(PRESET_TAG)?.let(PrismPreset::parse)
+    fun read(stream: InputStream): PrismPreset? = try {
+        ExifInterface(stream).getAttribute(PRESET_TAG)?.let(PrismPreset::parse)
     } catch (_: Exception) {
         null
     }
